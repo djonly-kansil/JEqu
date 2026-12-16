@@ -51,7 +51,9 @@ data class AppSettings(
   val enableOnStartup: Boolean = true,
   val autoProfileSwitching: Boolean = true,
   val manualProfileDeviceKey: String = "",
+  val autoFallbackSession0: Boolean = true,
   val systemWideGlobalFallback: Boolean = false,
+  val externalVisualizerEnabled: Boolean = false,
   val activePresetId: Long = 1L,
   val analyzerFftSize: FftSizeOption = FftSizeOption.FFT_2048,
   val analyzerStyle: SpectrumStyle = SpectrumStyle.BARS,
@@ -76,7 +78,9 @@ class SettingsDataStore(private val context: Context) {
     val ENABLE_ON_STARTUP = booleanPreferencesKey("enable_on_startup")
     val AUTO_PROFILE_SWITCHING = booleanPreferencesKey("auto_profile_switching")
     val MANUAL_PROFILE_KEY = stringPreferencesKey("manual_profile_key")
+    val AUTO_FALLBACK_SESSION0 = booleanPreferencesKey("auto_fallback_session0")
     val GLOBAL_FALLBACK = booleanPreferencesKey("system_wide_global_fallback")
+    val EXTERNAL_VISUALIZER_ENABLED = booleanPreferencesKey("external_visualizer_enabled")
     val ACTIVE_PRESET_ID = longPreferencesKey("active_preset_id")
     val LAST_DSP_CONFIG = stringPreferencesKey("last_dsp_config_json")
     val ANALYZER_FFT_SIZE = stringPreferencesKey("analyzer_fft_size")
@@ -101,7 +105,9 @@ class SettingsDataStore(private val context: Context) {
       enableOnStartup = prefs[Keys.ENABLE_ON_STARTUP] ?: true,
       autoProfileSwitching = prefs[Keys.AUTO_PROFILE_SWITCHING] ?: true,
       manualProfileDeviceKey = prefs[Keys.MANUAL_PROFILE_KEY] ?: "",
+      autoFallbackSession0 = prefs[Keys.AUTO_FALLBACK_SESSION0] ?: true,
       systemWideGlobalFallback = prefs[Keys.GLOBAL_FALLBACK] ?: false,
+      externalVisualizerEnabled = prefs[Keys.EXTERNAL_VISUALIZER_ENABLED] ?: false,
       activePresetId = prefs[Keys.ACTIVE_PRESET_ID] ?: 1L,
       analyzerFftSize = prefs[Keys.ANALYZER_FFT_SIZE]?.let { runCatching { FftSizeOption.valueOf(it) }.getOrNull() } ?: FftSizeOption.FFT_2048,
       analyzerStyle = prefs[Keys.ANALYZER_STYLE]?.let { runCatching { SpectrumStyle.valueOf(it) }.getOrNull() } ?: SpectrumStyle.BARS,
@@ -139,7 +145,9 @@ class SettingsDataStore(private val context: Context) {
       prefs[Keys.ENABLE_ON_STARTUP] = updated.enableOnStartup
       prefs[Keys.AUTO_PROFILE_SWITCHING] = updated.autoProfileSwitching
       prefs[Keys.MANUAL_PROFILE_KEY] = updated.manualProfileDeviceKey
+      prefs[Keys.AUTO_FALLBACK_SESSION0] = updated.autoFallbackSession0
       prefs[Keys.GLOBAL_FALLBACK] = updated.systemWideGlobalFallback
+      prefs[Keys.EXTERNAL_VISUALIZER_ENABLED] = updated.externalVisualizerEnabled
       prefs[Keys.ACTIVE_PRESET_ID] = updated.activePresetId
       prefs[Keys.ANALYZER_FFT_SIZE] = updated.analyzerFftSize.name
       prefs[Keys.ANALYZER_STYLE] = updated.analyzerStyle.name

@@ -1,5 +1,8 @@
 package com.jequ.equaliser.ui.analyzer
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jequ.equaliser.audio.analyzer.AnalyzerFrame
+import com.jequ.equaliser.audio.analyzer.VisualizerStatus
 import com.jequ.equaliser.audio.dsp.AnalyzerTab
 import com.jequ.equaliser.audio.dsp.AudioMeterSnapshot
 import com.jequ.equaliser.audio.dsp.DspConfig
@@ -62,8 +67,30 @@ fun AnalyzerScreen(
   val frame by viewModel.analyzerFrame.collectAsStateWithLifecycle()
   val meters by viewModel.meterSnapshot.collectAsStateWithLifecycle()
   val config by viewModel.dspConfig.collectAsStateWithLifecycle()
+  val activePresetName by viewModel.activePresetName.collectAsStateWithLifecycle()
+  val presets by viewModel.presets.collectAsStateWithLifecycle()
+  val externalSessions by viewModel.externalSessions.collectAsStateWithLifecycle()
+  val visualizerStatus by viewModel.visualizerStatus.collectAsStateWithLifecycle()
   val settings by viewModel.settings.collectAsStateWithLifecycle()
   val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
+
+  val recordAudioLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.RequestPermission(),
+  ) { granted ->
+    if (granted) {
+      viewModel.setExternalVisualizerEnabled(true)
+    } else {
+      viewModel.setExternalVisualizerEnabled(false)
+    }
+  }
+
+  val onToggleSystemVisualizer: (Boolean) -> Unit = { wantEnabled ->
+    if (wantEnabled && !viewModel.hasRecordAudioPermission()) {
+      recordAudioLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    } else {
+      viewModel.setExternalVisualizerEnabled(wantEnabled)
+    }
+  }
 
   Column(
     modifier = modifier
@@ -73,6 +100,13 @@ fun AnalyzerScreen(
     verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     Text("Audio Analyzer", style = MaterialTheme.typography.headlineSmall)
+
+    // System-Wide Visualizer Capture Card (Spotify / YouTube / any app via Android Visualizer API)
+    SystemVisualizerCaptureCard(
+      enabled = settings.externalVisualizerEnabled,
+      status = visualizerStatus,
+      onToggle = onToggleSystemVisualizer,
+    )
 
     // 3 Visualizer Tabs: Spectrum | Frequency Response | Stereo VU
     Row(
@@ -90,6 +124,7 @@ fun AnalyzerScreen(
           contentAlignment = Alignment.Center,
           modifier = Modifier
             .weight(1f)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
             .clickable { viewModel.selectTab(tab) }
@@ -109,11 +144,13 @@ fun AnalyzerScreen(
       AnalyzerTab.SPECTRUM -> SpectrumAnalyzerCard(
         frame = frame,
         settings = settings,
+        visualizerStatus = visualizerStatus,
         onStyleChange = viewModel::setSpectrumStyle,
         onFftSizeChange = viewModel::setFftSize,
         onSensitivityChange = viewModel::setSensitivity,
         onDecayChange = viewModel::setDecaySpeed,
         onTogglePeakHold = viewModel::togglePeakHold,
+        onEnableSystemVisualizer = { onToggleSystemVisualizer(true) },
         onPlayTestNoise = viewModel::playTestNoise,
       )
       AnalyzerTab.RESPONSE -> FrequencyResponseCard(
@@ -122,6 +159,74 @@ fun AnalyzerScreen(
       )
       AnalyzerTab.VU_METER -> StereoVuMeterCard(meters = meters)
     }
+
+    // Embedded Live Equalizer Controls directly inside Analyzer
+    AnalyzerLiveEqPanel(
+      config = config,
+      activePresetName = activePresetName,
+      presets = presets,
+      externalSessions = externalSessions,
+      onToggleMaster = viewModel::toggleMasterEnabled,
+      onSelectEqMode = viewModel::setEqMode,
+      onApplyPreset = viewModel::applyPreset,
+      onPreampChange = viewModel::setPreampDb,
+      onVolumeChange = viewModel::setMasterVolumePercent,
+      onBassBoostChange = viewModel::setBassBoostDb,
+      onTrebleBoostChange = viewModel::setTrebleBoostDb,
+      onBandGainChange = viewModel::setBandGain,
+    )
+
+    Spacer(modifier = Modifier.height(6.dp))
+  }
+}
+
+@Composable
+private fun SystemVisualizerCaptureCard(
+  enabled: Boolean,
+  status: VisualizerStatus,
+  onToggle: (Boolean) -> Unit,
+) {
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(RoundedCornerShape(14.dp))
+      .background(MaterialTheme.colorScheme.surface)
+      .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+      .padding(horizontal = 12.dp, vertical = 10.dp)
+      .testTag("system_visualizer_card"),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text("System Audio Visualizer", style = MaterialTheme.typography.titleSmall)
+        Text(
+          text = when {
+            status.isCapturing -> "Active: ${status.sourceLabel} (any music app)"
+            enabled && !status.hasPermission -> "Tap switch to grant audio visualizer permission"
+            enabled -> status.sourceLabel
+            else -> "Visualize Spotify, YouTube, or any app via Android Visualizer"
+          },
+          style = MaterialTheme.typography.bodySmall,
+          color = if (status.isCapturing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      Switch(
+        checked = enabled,
+        onCheckedChange = onToggle,
+        modifier = Modifier.testTag("system_visualizer_switch"),
+      )
+    }
+    if (status.error != null && enabled) {
+      Text(
+        text = status.error,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.error,
+      )
+    }
   }
 }
 
@@ -129,11 +234,13 @@ fun AnalyzerScreen(
 private fun SpectrumAnalyzerCard(
   frame: AnalyzerFrame,
   settings: AppSettings,
+  visualizerStatus: VisualizerStatus,
   onStyleChange: (SpectrumStyle) -> Unit,
   onFftSizeChange: (FftSizeOption) -> Unit,
   onSensitivityChange: (Float) -> Unit,
   onDecayChange: (Float) -> Unit,
   onTogglePeakHold: () -> Unit,
+  onEnableSystemVisualizer: () -> Unit,
   onPlayTestNoise: () -> Unit,
 ) {
   val primary = MaterialTheme.colorScheme.primary
@@ -144,7 +251,7 @@ private fun SpectrumAnalyzerCard(
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .height(230.dp)
+        .height(225.dp)
         .clip(RoundedCornerShape(14.dp))
         .background(MaterialTheme.colorScheme.surface)
         .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
@@ -158,7 +265,6 @@ private fun SpectrumAnalyzerCard(
         val w = size.width
         val h = size.height
 
-        // Gridlines
         listOf(0.25f, 0.5f, 0.75f).forEach { yFrac ->
           drawLine(gridColor, Offset(0f, h * yFrac), Offset(w, h * yFrac), strokeWidth = 0.8.dp.toPx())
         }
@@ -195,12 +301,7 @@ private fun SpectrumAnalyzerCard(
               val pk = peaks[i].coerceIn(0f, 1f)
               val pkY = h - pk * h
               if (pk > 0.01f) {
-                drawLine(
-                  color = secondary,
-                  start = Offset(x, pkY),
-                  end = Offset(x + barW, pkY),
-                  strokeWidth = 1.6.dp.toPx(),
-                )
+                drawLine(secondary, Offset(x, pkY), Offset(x + barW, pkY), strokeWidth = 1.6.dp.toPx())
               }
             }
           }
@@ -240,21 +341,35 @@ private fun SpectrumAnalyzerCard(
         Column(
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(6.dp),
-          modifier = Modifier.align(Alignment.Center),
+          modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
         ) {
           Text(
-            text = "Internal DSP Tap Idle — Play audio or test signal",
+            text = if (visualizerStatus.isCapturing) {
+              "Listening on ${visualizerStatus.sourceLabel} — play any music app"
+            } else {
+              "Analyzer Idle — Enable System Visualizer or play test signal"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
-          Button(onClick = onPlayTestNoise, modifier = Modifier.testTag("analyzer_play_pink_noise")) {
-            Text("Play Pink Noise")
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!settings.externalVisualizerEnabled) {
+              Button(
+                onClick = onEnableSystemVisualizer,
+                modifier = Modifier.testTag("analyzer_enable_system_visualizer"),
+              ) {
+                Text("System Audio")
+              }
+            }
+            Button(onClick = onPlayTestNoise, modifier = Modifier.testTag("analyzer_play_pink_noise")) {
+              Text("Pink Noise")
+            }
           }
         }
       }
 
       Text(
-        text = "FFT ${settings.analyzerFftSize.label} • ${frame.sampleRateHz / 1000.0}kHz • Internal PCM",
+        text = "FFT ${settings.analyzerFftSize.label} • ${frame.sampleRateHz / 1000.0}kHz • ${frame.sourceLabel}",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
@@ -263,14 +378,12 @@ private fun SpectrumAnalyzerCard(
       )
     }
 
-    // Frequency Axis Labels
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
       listOf("20Hz", "62Hz", "250Hz", "1kHz", "4kHz", "16kHz").forEach { lbl ->
         Text(lbl, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
 
-    // Controls Card
     Column(
       modifier = Modifier
         .fillMaxWidth()
@@ -361,7 +474,7 @@ private fun FrequencyResponseCard(
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .height(260.dp)
+        .height(250.dp)
         .clip(RoundedCornerShape(14.dp))
         .background(MaterialTheme.colorScheme.surface)
         .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
@@ -457,16 +570,8 @@ private fun StereoVuMeterCard(meters: AudioMeterSnapshot) {
       }
     }
 
-    VuChannelRow(
-      channel = "LEFT",
-      rmsDb = meters.rmsLeftDb,
-      peakDb = meters.outputPeakLeftDb,
-    )
-    VuChannelRow(
-      channel = "RIGHT",
-      rmsDb = meters.rmsRightDb,
-      peakDb = meters.outputPeakRightDb,
-    )
+    VuChannelRow(channel = "LEFT", rmsDb = meters.rmsLeftDb, peakDb = meters.outputPeakLeftDb)
+    VuChannelRow(channel = "RIGHT", rmsDb = meters.rmsRightDb, peakDb = meters.outputPeakRightDb)
 
     Spacer(modifier = Modifier.height(4.dp))
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

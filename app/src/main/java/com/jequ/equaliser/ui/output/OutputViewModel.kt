@@ -74,11 +74,32 @@ class OutputViewModel(
     }
   }
 
+  fun toggleAutoFallbackSession0() {
+    val next = !settings.value.autoFallbackSession0
+    container.externalSessionController.configureRouting(
+      autoFallback = next,
+      forceGlobal = settings.value.systemWideGlobalFallback,
+    )
+    viewModelScope.launch {
+      container.repository.updateSettings { it.copy(autoFallbackSession0 = next) }
+    }
+  }
+
   fun toggleGlobalFallback() {
     val next = !settings.value.systemWideGlobalFallback
-    container.externalSessionController.setGlobalFallbackEnabled(next)
+    container.externalSessionController.configureRouting(
+      autoFallback = settings.value.autoFallbackSession0,
+      forceGlobal = next,
+    )
     viewModelScope.launch {
       container.repository.updateSettings { it.copy(systemWideGlobalFallback = next) }
+    }
+  }
+
+  fun reconnectSystemSessions() {
+    viewModelScope.launch(Dispatchers.IO) {
+      container.externalSessionController.scanViaDumpIfPermitted()
+      container.externalSessionController.reconnectAll()
     }
   }
 

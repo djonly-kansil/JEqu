@@ -124,4 +124,31 @@ class PresetsAndLogicTest {
     assertTrue(frame.spectrumBands.max() > 0.2f)
     assertTrue(tap.meterSnapshot.value.outputPeakLeftDb > -20f)
   }
+
+  @Test
+  fun `external visualizer waveform populates analyzer spectrum and source label when internal idle`() {
+    val tap = AudioAnalyzerTap()
+    tap.fftSizeOption = FftSizeOption.FFT_2048
+    val waveform = ByteArray(2048) { idx ->
+      val sample = sin(2.0 * PI * 440.0 * idx / 48000.0) * 0.65
+      (128 + (sample * 127.0).toInt()).coerceIn(0, 255).toByte()
+    }
+    tap.pushExternalWaveform(waveform, 48000, "System Mix (Session 0)")
+    tap.pushExternalWaveform(waveform, 48000, "System Mix (Session 0)")
+    tap.computeFrame()
+
+    val frame = tap.analyzerFrame.value
+    assertTrue(frame.isReceivingSignal)
+    assertEquals("System Mix (Session 0)", frame.sourceLabel)
+    assertTrue(frame.spectrumBands.max() > 0.1f)
+    assertTrue(tap.meterSnapshot.value.outputPeakLeftDb > -20f)
+  }
+
+  @Test
+  fun `default settings enable autoFallbackSession0 and keep external visualizer opt-in`() {
+    val defaults = AppSettings()
+    assertTrue(defaults.autoFallbackSession0)
+    assertFalse(defaults.systemWideGlobalFallback)
+    assertFalse(defaults.externalVisualizerEnabled)
+  }
 }

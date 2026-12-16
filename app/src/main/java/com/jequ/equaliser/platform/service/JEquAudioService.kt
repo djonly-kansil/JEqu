@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class JEquAudioService : Service() {
@@ -75,7 +76,7 @@ class JEquAudioService : Service() {
       ContextCompat.RECEIVER_EXPORTED,
     )
 
-    val notification = buildNotification(isEqEnabled = true)
+    val notification = buildNotification(isEqEnabled = true, statusDetail = "Initializing System EQ...")
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
       startForeground(
         NOTIFICATION_ID,
@@ -88,9 +89,21 @@ class JEquAudioService : Service() {
 
     val container = (application as? JEquApplication)?.container
     if (container != null) {
+      // Immediately scan via DUMP (if granted) and ensure auto-fallback Session 0 attaches right away
+      serviceScope.launch(Dispatchers.IO) {
+        container.externalSessionController.scanViaDumpIfPermitted()
+        container.externalSessionController.ensureActiveRouting()
+      }
+
       serviceScope.launch {
-        container.activeDspConfig.collectLatest { cfg ->
-          updateNotification(cfg.masterEnabled)
+        combine(
+          container.activeDspConfig,
+          container.externalSessionController.activeSessions,
+        ) { cfg, sessions -> cfg to sessions }.collectLatest { (cfg, sessions) ->
+          val activeSummary = sessions.firstOrNull { it.effectAttached }?.let {
+            "${it.appName} (${it.dspTier})"
+          } ?: "Internal DSP Ready"
+          updateNotification(cfg.masterEnabled, activeSummary)
           container.externalSessionController.applyConfig(cfg)
         }
       }
@@ -106,6 +119,7 @@ class JEquAudioService : Service() {
       ACTION_RESCAN_SESSIONS -> {
         serviceScope.launch(Dispatchers.IO) {
           container?.externalSessionController?.scanViaDumpIfPermitted()
+          container?.externalSessionController?.ensureActiveRouting()
         }
       }
     }
@@ -133,12 +147,12 @@ class JEquAudioService : Service() {
     manager.createNotificationChannel(channel)
   }
 
-  private fun updateNotification(isEqEnabled: Boolean) {
+  private fun updateNotification(isEqEnabled: Boolean, statusDetail: String) {
     val manager = getSystemService(NotificationManager::class.java)
-    manager.notify(NOTIFICATION_ID, buildNotification(isEqEnabled))
+    manager.notify(NOTIFICATION_ID, buildNotification(isEqEnabled, statusDetail))
   }
 
-  private fun buildNotification(isEqEnabled: Boolean): Notification {
+  private fun buildNotification(isEqEnabled: Boolean, statusDetail: String): Notification {
     val openAppIntent = PendingIntent.getActivity(
       this,
       0,
@@ -152,13 +166,13 @@ class JEquAudioService : Service() {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    val stateLabel = if (isEqEnabled) "Active (ON)" else "Bypassed (OFF)"
+    val stateLabel = if (isEqEnabled) "ON" else "OFF"
     val actionTitle = if (isEqEnabled) "Turn OFF" else "Turn ON"
 
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_tile_eq)
-      .setContentTitle("JEqu Equalizer")
-      .setContentText("DSP Engine: $stateLabel")
+      .setContentTitle("JEqu Equalizer [$stateLabel]")
+      .setContentText(statusDetail)
       .setOngoing(true)
       .setSilent(true)
       .setContentIntent(openAppIntent)

@@ -234,7 +234,7 @@ fun OutputScreen(
     ) {
       Text("System-Wide Audio Sessions", style = MaterialTheme.typography.titleSmall)
       Text(
-        "Internal Media3 & Test Signal playback always uses JEqu's full 64-bit PCM DSP engine. External music apps are supported via Android AudioEffect broadcasts, optional DUMP scan, or Global Session 0 (never active simultaneously with per-app sessions; OEM/app support varies).",
+        "Supports 31-band DynamicsProcessing + MBC + Limiter (with 10-band / Legacy EQ cascade). External apps attach via AudioEffect broadcasts, DUMP scan, or Session 0.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -245,9 +245,29 @@ fun OutputScreen(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Column(modifier = Modifier.weight(1f)) {
-          Text("Global Fallback (Session 0)", style = MaterialTheme.typography.titleSmall)
+          Text("Auto-Fallback Session 0", style = MaterialTheme.typography.titleSmall)
           Text(
-            "Mutually exclusive with per-app sessions; not supported on all devices",
+            "Automatically control global system audio when no per-app session is active",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        Switch(
+          checked = settings.autoFallbackSession0,
+          onCheckedChange = { viewModel.toggleAutoFallbackSession0() },
+          modifier = Modifier.testTag("auto_session0_switch"),
+        )
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(modifier = Modifier.weight(1f)) {
+          Text("Force Global Mix (Session 0)", style = MaterialTheme.typography.titleSmall)
+          Text(
+            "Always process global mix instead of per-app sessions (mutually exclusive)",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -260,11 +280,17 @@ fun OutputScreen(
       }
 
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+          onClick = viewModel::reconnectSystemSessions,
+          modifier = Modifier.weight(1f).testTag("reconnect_system_eq"),
+        ) {
+          Text("Reconnect EQ")
+        }
         OutlinedButton(onClick = viewModel::scanSessionsViaDump, modifier = Modifier.weight(1f)) {
           Text("Scan DUMP")
         }
         Button(onClick = onOpenPermissions, modifier = Modifier.weight(1f).testTag("open_permissions_from_output")) {
-          Text("Permissions")
+          Text("Izin")
         }
       }
 
@@ -278,15 +304,21 @@ fun OutputScreen(
 
       if (externalSessions.isEmpty()) {
         Text(
-          "No active external AudioEffect sessions detected yet.",
+          "No active external AudioEffect sessions attached.",
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       } else {
         externalSessions.forEach { sess ->
+          val statusBadge = if (sess.effectAttached) {
+            if (sess.hasControl) "Active Control" else "Attached (Standby)"
+          } else {
+            "Detected only"
+          }
           Text(
-            "• ${sess.appName} (#${sess.sessionId}, ${sess.source}) — ${if (sess.effectAttached) "Attached" else "Detected only"}",
+            "• ${sess.appName} (#${sess.sessionId}, ${sess.source}) — ${sess.dspTier} [$statusBadge]",
             style = MaterialTheme.typography.labelSmall,
+            color = if (sess.effectAttached && sess.hasControl) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
           )
         }
       }

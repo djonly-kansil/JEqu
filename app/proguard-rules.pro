@@ -1,21 +1,21 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Defensive ProGuard / R8 rules for JEqu release builds
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Kotlinx Serialization
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault
+-keepclassmembers class kotlinx.serialization.json.** { *; }
+-keep,includedescriptorclasses class com.jequ.equaliser.audio.dsp.**$$serializer { *; }
+-keepclassmembers class com.jequ.equaliser.audio.dsp.** { *; }
+-keep,includedescriptorclasses class com.jequ.equaliser.data.repository.**$$serializer { *; }
+-keepclassmembers class com.jequ.equaliser.data.repository.** { *; }
+-keepclassmembers class com.jequ.equaliser.MainActivityKt$* { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Room entities, DAOs, and database
+-keep class com.jequ.equaliser.data.database.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Foreground service, broadcast receivers, and system AudioEffect classes
+-keep class com.jequ.equaliser.platform.service.** { *; }
+-keep class android.media.audiofx.** { *; }
+
+# Media3 ExoPlayer AudioProcessor
+-keep class androidx.media3.** { *; }

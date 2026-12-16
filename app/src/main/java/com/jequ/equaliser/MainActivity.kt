@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -62,8 +61,6 @@ import com.jequ.equaliser.ui.presets.PresetsViewModel
 import com.jequ.equaliser.ui.settings.SettingsScreen
 import com.jequ.equaliser.ui.settings.SettingsViewModel
 import com.jequ.equaliser.ui.theme.JEquTheme
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable object EqualizerRoute
@@ -89,12 +86,8 @@ class MainActivity : ComponentActivity() {
     val container = (application as JEquApplication).container
     handleControlPanelIntent(intent, container)
 
-    lifecycleScope.launch {
-      val settings = container.repository.settingsFlow.first()
-      if (settings.enableOnStartup) {
-        JEquAudioService.start(this@MainActivity)
-      }
-    }
+    container.externalSessionController.ensureActiveRouting()
+    JEquAudioService.start(this@MainActivity)
 
     setContent {
       val settings by container.repository.settingsFlow.collectAsStateWithLifecycle(initialValue = AppSettings())

@@ -1,6 +1,7 @@
 package com.jequ.equaliser
 
 import android.app.Application
+import com.jequ.equaliser.audio.analyzer.SystemVisualizerCapture
 import com.jequ.equaliser.audio.dsp.DspConfig
 import com.jequ.equaliser.audio.engine.DspProcessorEngine
 import com.jequ.equaliser.data.database.JEquDatabase
@@ -17,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -31,6 +33,7 @@ class JEquContainer(application: Application) {
   val deviceDetector = AudioDeviceDetector(application)
   val permissionManager = PermissionStatusManager(application)
   val externalSessionController = ExternalAudioSessionController(application)
+  val systemVisualizerCapture = SystemVisualizerCapture(application, dspEngine.analyzerTap)
 
   private val _activeDspConfig = MutableStateFlow(DspConfig())
   val activeDspConfig: StateFlow<DspConfig> = _activeDspConfig.asStateFlow()
@@ -49,8 +52,28 @@ class JEquContainer(application: Application) {
       dspEngine.analyzerTap.sensitivity = settings.analyzerSensitivity
       dspEngine.analyzerTap.decaySpeed = settings.analyzerDecaySpeed
       dspEngine.analyzerTap.peakHoldEnabled = settings.analyzerPeakHold
-      externalSessionController.setGlobalFallbackEnabled(settings.systemWideGlobalFallback)
+      externalSessionController.configureRouting(
+        autoFallback = settings.autoFallbackSession0,
+        forceGlobal = settings.systemWideGlobalFallback,
+      )
       externalSessionController.applyConfig(initial)
+    }
+
+    // Keep system Visualizer capture synchronized with settings, active external session, and internal player
+    scope.launch {
+      combine(
+        repository.settingsFlow,
+        externalSessionController.preferredVisualizerSessionId,
+        playerController.uiState,
+      ) { settings, preferredSessionId, playerState ->
+        Triple(settings.externalVisualizerEnabled, preferredSessionId, playerState.isPlaying)
+      }.collect { (visEnabled, preferredSessionId, internalPlaying) ->
+        systemVisualizerCapture.updateState(
+          enabled = visEnabled,
+          preferredSessionId = preferredSessionId,
+          internalPlaying = internalPlaying,
+        )
+      }
     }
 
     // Auto profile switching when output device changes
