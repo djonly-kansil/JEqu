@@ -1,0 +1,711 @@
+PROMPT PEMBANGUNAN APLIKASI ANDROID EQUALIZER
+
+Bertindak sebagai Senior Android Developer, Audio DSP Engineer, dan UI/UX Designer. Bangun aplikasi Equalizer Android Native yang benar-benar berfungsi, memiliki pengolahan audio DSP nyata, antarmuka profesional, dan performa ringan.
+
+Jangan hanya membuat mockup atau tampilan demonstrasi. Seluruh kontrol, slider, tombol, preset, grafik, penyimpanan, dan pemrosesan audio harus mempunyai fungsi nyata.
+
+1. TEKNOLOGI DAN ARSITEKTUR
+
+Platform: Android Native.
+
+Bahasa: Kotlin.
+
+UI: Jetpack Compose.
+
+Minimum Android: API 26.
+
+Audio Engine: Custom DSP.
+
+Graphic EQ: Biquad filters.
+
+Parametric EQ: Biquad filters.
+
+Audio playback: AndroidX Media3.
+
+Audio processing: PCM AudioProcessor.
+
+Penyimpanan konfigurasi: DataStore.
+
+Database preset: Room.
+
+Audio visualization: FFT.
+
+Tidak membutuhkan Root atau Shizuku.
+
+Fungsi inti harus dapat berjalan offline.
+
+Gunakan arsitektur modular dan pisahkan UI, Audio Engine, DSP, penyimpanan, dan pengelolaan perangkat audio.
+
+Pertahankan applicationId, konfigurasi Gradle, serta struktur proyek yang sudah ada. Jangan mengganti identitas proyek tanpa alasan teknis.
+
+2. NAVIGASI UTAMA
+
+Buat lima halaman utama:
+
+Equalizer.
+
+Analyzer.
+
+Presets.
+
+Output.
+
+Settings.
+
+Gunakan navigasi bawah yang sederhana, modern, dan responsif.
+
+3. GRAPHIC EQUALIZER
+
+Sediakan tiga pilihan mode:
+
+A. 3-Band
+
+Low / Bass.
+
+Mid / Vocal.
+
+High / Treble.
+
+B. 10-Band
+
+Gunakan frekuensi: 31, 62, 125, 250, 500, 1K, 2K, 4K, 8K, 16K Hz.
+
+Ketentuan tampilan:
+
+Seluruh 10 slider wajib terlihat sekaligus pada satu layar portrait.
+
+Tidak boleh membutuhkan scrolling horizontal atau vertikal untuk mengakses 10 slider.
+
+Gunakan slider vertikal dengan ukuran yang proporsional.
+
+Tampilkan angka gain setiap band.
+
+Tampilkan label frekuensi di bawah slider.
+
+Pastikan setiap slider dapat disentuh dengan nyaman.
+
+C. 31-Band
+
+Gunakan frekuensi: 20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1K, 1.25K, 1.6K, 2K, 2.5K, 3.15K, 4K, 5K, 6.3K, 8K, 10K, 12.5K, 16K, 20K Hz.
+
+Ketentuan tampilan:
+
+Tampilkan maksimal 10 slider sekaligus dalam layar portrait.
+
+Total terdapat 31 slider yang dapat diakses.
+
+Pengguna dapat menggeser kumpulan slider secara horizontal secara manual.
+
+Jangan menampilkan 31 slider sekaligus hingga ukurannya menjadi terlalu kecil.
+
+Gunakan scrolling yang halus.
+
+Label frekuensi dan angka gain harus tetap terbaca.
+
+Jangan menghilangkan atau mengubah urutan frekuensi.
+
+Perubahan posisi slider harus tersimpan dengan benar.
+
+4. MINI VISUALISASI BAND DI ATAS SLIDER
+
+Ini merupakan persyaratan UI yang sangat penting.
+
+Tepat di atas kumpulan slider Graphic EQ harus terdapat mini visualisasi frekuensi.
+
+Untuk 3-Band:
+
+Tampilkan ketiga band.
+
+Untuk 10-Band:
+
+Tampilkan grafik lengkap 10 band.
+
+Untuk 31-Band:
+
+Selalu tampilkan seluruh 31 band dalam mini visualisasi, meskipun hanya 10 slider yang terlihat di area kontrol.
+
+Visualisasi tidak boleh ikut terpotong atau hanya memperlihatkan 10 band yang sedang tampil.
+
+Tampilkan kurva respons frekuensi lengkap dari 20 Hz hingga 20 kHz.
+
+Tampilkan titik atau indikator pada posisi setiap band.
+
+Gunakan skala frekuensi logaritmik.
+
+Berikan garis referensi 0 dB.
+
+Perubahan salah satu slider harus langsung memperbarui grafik.
+
+Grafik harus menggambarkan hasil gabungan seluruh filter yang aktif.
+
+Jangan menggunakan grafik statis atau gambar dekoratif.
+
+Visualisasi harus ringkas, jelas, dan tidak menghabiskan banyak ruang layar.
+
+Untuk mode 31-Band, tambahkan indikator posisi slider yang sedang terlihat sehingga pengguna mengetahui bagian frekuensi yang sedang dikontrol.
+
+5. TOMBOL PLUS DAN MINUS PADA SETIAP SLIDER
+
+WAJIB diterapkan pada seluruh slider, termasuk Graphic EQ, Preamp/Gain, Bass, Treble, dan Master Output Volume.
+
+Setiap slider harus memiliki:
+
+Tombol (+) tepat di atas slider.
+
+Slider vertikal di bagian tengah.
+
+Tombol (-) tepat di bawah slider.
+
+Nilai angka yang dapat dibaca dengan jelas.
+
+Fungsi:
+
+Tombol (+) menaikkan nilai.
+
+Tombol (-) menurunkan nilai.
+
+Satu kali sentuhan mengubah nilai satu langkah.
+
+Menahan tombol memungkinkan perubahan nilai berulang secara terkontrol.
+
+Tombol dinonaktifkan ketika sudah mencapai batas minimum atau maksimum.
+
+Slider tetap dapat digeser langsung.
+
+Tombol dan slider harus selalu menggunakan state yang sama.
+
+Perubahan melalui slider harus memperbarui angka dan grafik secara langsung.
+
+Perubahan melalui tombol juga harus memperbarui slider dan grafik secara langsung.
+
+Pengaturan langkah:
+
+Graphic EQ: 0,5 dB per sentuhan.
+
+Fine adjustment: 0,1 dB jika mode presisi diaktifkan.
+
+Preamp: 0,5 dB per sentuhan.
+
+Master Output Volume: 1% per sentuhan.
+
+Jangan membuat tombol dekoratif. Semua tombol harus benar-benar berfungsi.
+
+6. RENTANG PENGATURAN AUDIO
+
+Graphic EQ:
+
+Minimum: -12 dB.
+
+Maksimum: +12 dB.
+
+Nilai awal: 0 dB.
+
+Preamp:
+
+Minimum: -12 dB.
+
+Maksimum: +6 dB.
+
+Nilai awal: 0 dB.
+
+Master Output Volume:
+
+Minimum: 0%.
+
+Maksimum: 100%.
+
+Nilai awal: mengikuti rancangan awal aplikasi.
+
+Pisahkan Preamp Gain dan Master Output Volume. Keduanya memiliki fungsi yang berbeda.
+
+Master Output Volume mengatur level keluaran audio aplikasi sendiri, bukan mengklaim mengendalikan volume seluruh sistem Android.
+
+7. AUDIO PROCESSING
+
+Bangun mesin DSP yang sesungguhnya.
+
+Urutan pemrosesan:
+
+Audio Decoder.
+
+Input Gain / Preamp.
+
+Graphic Equalizer atau Parametric Equalizer.
+
+Bass dan Treble Processing.
+
+Compressor jika diaktifkan.
+
+Limiter.
+
+Output Gain.
+
+Audio Output.
+
+Ketentuan:
+
+Gunakan Biquad Filter yang benar.
+
+Gunakan frekuensi sampling sesuai audio stream.
+
+Filter harus stabil dan tidak menghasilkan NaN atau Inf.
+
+Hindari audio clipping.
+
+Terapkan parameter perubahan filter secara aman tanpa menimbulkan suara klik yang mengganggu.
+
+Hindari pemblokiran audio thread oleh operasi UI, database, atau pekerjaan berat.
+
+Jangan membuat DSP hanya mengubah angka UI tanpa memproses sinyal PCM.
+
+8. PREAMP DAN AUTO HEADROOM
+
+Sediakan:
+
+Preamp Gain.
+
+Auto Headroom ON/OFF.
+
+Clipping Indicator.
+
+Input Peak Meter.
+
+Output Peak Meter.
+
+Auto Headroom harus memperhitungkan penguatan gabungan seluruh filter aktif dan mengurangi preamp seperlunya untuk menjaga headroom.
+
+Sediakan tombol (+) dan (-) pada Preamp Gain.
+
+9. FITUR AUDIO TAMBAHAN
+
+Sediakan:
+
+Bass Boost.
+
+Treble Boost.
+
+Balance Left/Right.
+
+Mono/Stereo.
+
+Compressor.
+
+Limiter.
+
+Loudness.
+
+Stereo Width.
+
+Crossfeed.
+
+Setiap fitur mempunyai ON/OFF dan kontrol sesuai kebutuhan.
+
+Fitur Advanced tidak boleh aktif otomatis tanpa keputusan pengguna.
+
+Hindari pemrosesan berlebihan yang dapat menimbulkan distorsi atau merusak kualitas suara.
+
+10. PARAMETRIC EQUALIZER
+
+Sediakan halaman Advanced Parametric EQ dengan maksimal 10 filter.
+
+Jenis filter:
+
+Peak/Bell.
+
+Low Shelf.
+
+High Shelf.
+
+High Pass.
+
+Low Pass.
+
+Notch.
+
+Setiap filter mempunyai:
+
+Frequency.
+
+Gain.
+
+Q Factor.
+
+Enable/Disable.
+
+Pengguna dapat mengatur titik filter melalui grafik maupun kontrol angka.
+
+11. PRESET
+
+Sediakan preset bawaan:
+
+Flat.
+
+Bass Boost.
+
+Deep Bass.
+
+Vocal.
+
+Treble Boost.
+
+Pop.
+
+Rock.
+
+Jazz.
+
+Classical.
+
+Acoustic.
+
+Dance.
+
+Electronic.
+
+Hip-Hop.
+
+R&B.
+
+Podcast.
+
+Custom.
+
+Fitur preset:
+
+Apply.
+
+Save.
+
+Edit.
+
+Duplicate.
+
+Delete.
+
+Favorite.
+
+Import.
+
+Export.
+
+Reset.
+
+Preset harus menyimpan seluruh konfigurasi yang relevan, termasuk band, gain, preamp, dan fitur tambahan.
+
+Jangan menghilangkan preset pengguna setelah aplikasi ditutup atau perangkat direstart.
+
+12. AUDIO ANALYZER
+
+Sediakan tiga visualisasi:
+
+Spectrum Analyzer.
+
+Frequency Response.
+
+Stereo VU Meter.
+
+Spectrum Analyzer:
+
+Real-time FFT.
+
+Bars dan Line.
+
+Sensitivity.
+
+Decay Speed.
+
+Peak Hold.
+
+FFT 2048 dan 4096.
+
+Analyzer harus mengambil data dari jalur audio internal, bukan menggunakan mikrofon.
+
+Frequency Response harus menampilkan respons filter aktual.
+
+13. OUTPUT DEVICE MANAGEMENT
+
+Deteksi perangkat:
+
+Built-in Speaker.
+
+Wired Headphone.
+
+Bluetooth.
+
+USB Audio.
+
+Audio Mobil.
+
+Sediakan:
+
+Perangkat aktif.
+
+Device Profile.
+
+Auto Profile Switching.
+
+Manual Profile.
+
+Save Profile per perangkat.
+
+Jangan mengklaim semua aplikasi musik eksternal dapat diproses secara universal.
+
+Prioritaskan pemrosesan audio internal melalui DSP sendiri. Siapkan arsitektur integrasi untuk aplikasi pemutar musik lain melalui API atau audio engine bersama.
+
+14. PENGATURAN APLIKASI
+
+Appearance:
+
+Dark Mode.
+
+Light Mode.
+
+Follow System.
+
+Accent Color.
+
+Compact Layout.
+
+Audio:
+
+Default EQ Mode.
+
+Default Preset.
+
+Auto Headroom.
+
+Limiter.
+
+Processing Quality.
+
+Behavior:
+
+Save Automatically.
+
+Restore Last Settings.
+
+Enable on Startup.
+
+Data:
+
+Export Configuration.
+
+Import Configuration.
+
+Backup/Restore.
+
+15. DESAIN UI/UX
+
+Gunakan desain:
+
+Dark Premium.
+
+Modern.
+
+Minimalis.
+
+Profesional.
+
+Responsive.
+
+Tidak terlalu banyak dekorasi.
+
+Animasi ringan.
+
+Transisi halus.
+
+Tipografi mudah dibaca.
+
+Prioritaskan penggunaan pada smartphone portrait.
+
+Penting:
+
+10-Band harus terlihat lengkap pada satu layar.
+
+31-Band hanya memperlihatkan 10 slider sekaligus dengan horizontal scrolling.
+
+Mini visualisasi 31 band harus selalu menampilkan keseluruhan 31 band.
+
+Tombol + dan - harus tersedia pada semua kontrol slider yang relevan.
+
+Jangan mengorbankan ukuran kontrol hingga sulit disentuh.
+
+16. PENYIMPANAN DAN STATE MANAGEMENT
+
+Gunakan:
+
+DataStore untuk pengaturan.
+
+Room untuk preset.
+
+Repository untuk pengelolaan data.
+
+ViewModel untuk state UI.
+
+Setiap perubahan harus disinkronkan antara:
+
+Nilai slider.
+
+Tombol plus/minus.
+
+Angka gain.
+
+Grafik respons frekuensi.
+
+DSP Engine.
+
+Penyimpanan konfigurasi.
+
+Hindari state yang berbeda antara UI dan Audio Engine.
+
+17. STRUKTUR MODUL
+
+Pisahkan setidaknya menjadi:
+
+ui/equalizer
+
+ui/analyzer
+
+ui/presets
+
+ui/output
+
+ui/settings
+
+audio/engine
+
+audio/dsp
+
+audio/filters
+
+audio/effects
+
+audio/analyzer
+
+data/database
+
+data/repository
+
+platform/device
+
+player
+
+Jangan menumpuk seluruh kode dalam satu Activity atau satu file besar.
+
+18. PENGUJIAN WAJIB
+
+Uji:
+
+3-Band.
+
+10-Band.
+
+31-Band.
+
+Horizontal scrolling 31 slider.
+
+Seluruh tombol + dan -.
+
+Preamp.
+
+Master Output Volume.
+
+Mini visualisasi 31 band.
+
+Respons grafik secara real-time.
+
+DSP aktual.
+
+Auto Headroom.
+
+Limiter.
+
+Preset.
+
+Penyimpanan.
+
+Restart aplikasi.
+
+Perangkat Bluetooth.
+
+Performa dan penggunaan memori.
+
+Gunakan pengujian sinyal sinus, pink noise, dan pengukuran respons frekuensi untuk memverifikasi DSP.
+
+Jangan menyatakan fitur berhasil apabila belum diuji.
+
+19. ATURAN PELAKSANAAN
+
+Sebelum mengubah proyek:
+
+Periksa seluruh struktur repository.
+
+Periksa bahasa, framework, dependencies, Gradle, SDK, dan konfigurasi yang sudah ada.
+
+Identifikasi kode yang dapat digunakan kembali.
+
+Buat rencana implementasi berdasarkan kondisi proyek sebenarnya.
+
+Saat implementasi:
+
+Kerjakan kode nyata, bukan hanya memberikan contoh.
+
+Jangan membuat fungsi palsu.
+
+Jangan menggunakan data statis untuk menyamarkan fitur yang belum berfungsi.
+
+Jangan menghapus kode yang masih diperlukan.
+
+Jangan mengganti package name tanpa kebutuhan.
+
+Hindari dependency yang tidak diperlukan.
+
+Tangani error dan lifecycle Android dengan benar.
+
+Pastikan aplikasi dapat dibangun.
+
+Lakukan implementasi secara bertahap, tetapi integrasikan setiap tahap dengan arsitektur utama. Jangan meninggalkan tombol atau halaman yang hanya berupa placeholder tanpa menyatakan statusnya.
+
+Setelah selesai:
+
+Jalankan build.
+
+Perbaiki error kompilasi.
+
+Jalankan pengujian yang tersedia.
+
+Periksa kembali seluruh interaksi slider dan tombol.
+
+Pastikan DSP benar-benar mengolah PCM.
+
+Buat laporan fitur yang sudah teruji, belum teruji, dan belum diimplementasikan.
+
+20. PRIORITAS UTAMA
+
+Urutan prioritas pembangunan:
+
+DSP Engine yang benar-benar berfungsi.
+
+Graphic EQ 3, 10, dan 31 band.
+
+Tombol + dan - pada setiap slider.
+
+Mini visualisasi seluruh band.
+
+Preamp, Gain, dan Master Volume.
+
+Auto Headroom dan Limiter.
+
+Preset dan penyimpanan.
+
+Analyzer.
+
+Parametric EQ.
+
+Output Management.
+
+Optimasi dan finalisasi.
+
+Hasil akhir harus berupa aplikasi Equalizer Android yang benar-benar berfungsi, ringan, stabil, mudah digunakan, dan memiliki pengolahan suara yang dapat diverifikasi.
+
+Jangan mengorbankan fungsi audio yang sebenarnya hanya demi menghasilkan UI yang terlihat bagus.

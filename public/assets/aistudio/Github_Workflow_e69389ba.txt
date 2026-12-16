@@ -1,0 +1,52 @@
+GitHub Actions.
+
+IDENTITAS
+- Nama app: JEqu
+- Package (namespace + applicationId): com.jequ.equaliser (pakai "s", jangan diubah)
+
+TOOLCHAIN (mungkin lebih baru dari data latihanmu: pakai persis, jangan diganti)
+- Kotlin 2.5.0, AGP 9.5.3, Gradle 9.9.4, JDK 25
+- Jetpack Compose BOM 2026.12.00 + Material 3
+- minSdk 31, targetSdk 37
+- compileSdk 37.1: compileSdk { version = release(37) { minorApiLevel = 1 } }
+- AGP 9 sudah built-in Kotlin: JANGAN pakai plugin org.jetbrains.kotlin.android. Compose pakai org.jetbrains.kotlin.plugin.compose 2.5.0
+- Kotlin DSL + libs.versions.toml, library AndroidX lain versi stabil terbaru
+
+AUDIO SYSTEM-WIDE
+- Foreground service tipe specialUse (isi PROPERTY_SPECIAL_USE_FGS_SUBTYPE), notifikasi dengan tombol ON/OFF
+- Deteksi sesi audio:
+  1. Broadcast OPEN/CLOSE_AUDIO_EFFECT_CONTROL_SESSION (register dari service, RECEIVER_EXPORTED)
+  2. Mode lanjutan (izin DUMP): baca dumpsys audio / media.audio_flinger untuk app yang tidak kirim broadcast
+  3. Mode global (session 0) sebagai cadangan, tidak didukung semua HP
+- Mode global dan per-app tidak boleh aktif bersamaan
+- Jangan crash kalau efek atau parsing dumpsys gagal
+- Bisa dibuka dari tombol equalizer app musik (DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
+
+PERIZINAN (deklarasikan semua di AndroidManifest.xml)
+Otomatis saat install:
+- MODIFY_AUDIO_SETTINGS
+- FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE
+- RECEIVE_BOOT_COMPLETED
+- QUERY_ALL_PACKAGES (nama dan ikon app terdeteksi)
+Diminta lewat dialog:
+- POST_NOTIFICATIONS
+- BLUETOOTH_CONNECT (profil per perangkat)
+- RECORD_AUDIO (hanya saat visualizer dinyalakan)
+- REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (supaya service tidak dimatikan)
+Diaktifkan lewat Settings:
+- Akses notifikasi: NotificationListenerService (BIND_NOTIFICATION_LISTENER_SERVICE), untuk scan ulang saat pemutar berganti
+Diberikan lewat ADB:
+- DUMP (pakai tools:ignore="ProtectedPermissions"):
+  adb shell pm grant com.jequ.equaliser android.permission.DUMP
+Izin komponen:
+- TileService dengan BIND_QUICK_SETTINGS_TILE
+JANGAN tambahkan: MODIFY_DEFAULT_AUDIO_EFFECTS, CAPTURE_AUDIO_OUTPUT, MODIFY_AUDIO_ROUTING (khusus app sistem), dan INTERNET (tidak perlu)
+
+HALAMAN IZIN DI APP
+- Tiap izin: status, alasan, tombol minta atau buka Settings
+- DUMP: tampilkan perintah ADB, tombol salin, dan tombol cek ulang
+- Petunjuk: Xiaomi aktifkan "USB debugging (Security settings)"; OPPO/Realme/OnePlus matikan pemantauan izin; APK sideload bisa perlu "Izinkan setelan terbatas" untuk akses notifikasi
+- App tetap jalan walau izin opsional belum diberikan
+
+BUILD
+- .github/workflows/build-apk.yml: ubuntu-26.04, actions/checkout@v7, actions/setup-java@v6 (temurin 25), gradle/actions/setup-gradle@v6 dengan gradle-version 9.9.4, jalankan "gradle assembleDebug" (tanpa wrapper), upload APK pakai actions/upload-artifact@v7

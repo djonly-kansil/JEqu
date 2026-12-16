@@ -1,0 +1,6 @@
+{
+  "name": "JEqu",
+  "description": "JEqu: Precision Android Audio Equalizer with 3/10/31-Band Graphic EQ, 10-Filter Parametric EQ, Real-Time PCM DSP, FFT Analyzer, and System-Wide Session Support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

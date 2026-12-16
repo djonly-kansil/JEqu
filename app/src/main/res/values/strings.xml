@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">JEqu</string>
+    <string name="fgs_notification_channel_name">JEqu Audio Service</string>
+    <string name="fgs_notification_channel_desc">Controls JEqu equalizer audio processing service</string>
+    <string name="qs_tile_label">JEqu EQ</string>
+    <string name="notification_listener_label">JEqu Media Session Watcher</string>
+</resources>
